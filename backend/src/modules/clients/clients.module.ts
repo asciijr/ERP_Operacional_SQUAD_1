@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ClientsRepository } from './clients.repository';
 import { ClientsService } from './clients.service';
 
 /**
@@ -7,7 +8,7 @@ import { ClientsService } from './clients.service';
  * dto/, entities/ e clients.service.spec.ts. Só o ClientsService é exportado.
  */
 @Module({
-  providers: [ClientsService],
+  providers: [ClientsService, ClientsRepository],
   exports: [ClientsService],
 })
 export class ClientsModule {}
