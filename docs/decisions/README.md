@@ -11,3 +11,4 @@ Como criar: copie `0000-template.md` para `NNNN-titulo-curto.md` e abra um PR `d
 | [0003](0003-ci-cd.md) | CI e CD (publicação de imagens; deploy pendente) | Aceita parcialmente · DP13 |
 | [0004](0004-funnel-stage-no-modulo-leads.md) | `FunnelStage` fica no módulo `leads` (seed idempotente por `key`) | Aceita |
 | [0005](0005-biblioteca-de-rotas-do-frontend.md) | Biblioteca de rotas do frontend (React Router) | Proposta |
+| [0006](0006-interaction-no-modulo-leads.md) | `Interaction` fica no módulo `leads` (append-only) | Aceita |

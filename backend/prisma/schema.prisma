@@ -8,7 +8,7 @@
 // Entidades candidatas (Blueprint 4.1): User, Client, Contact, Lead, FunnelStage,
 // Diagnosis, Interaction, Contract, Project, Squad, ProjectAllocation, Sprint,
 // ProjectUpdate, LeadStageHistory.
-// O fluxo comercial (Client, Contact, FunnelStage, Lead, LeadStageHistory, Diagnosis e Contract)
+// O fluxo comercial (Client, Contact, FunnelStage, Lead, LeadStageHistory, Interaction, Diagnosis e Contract)
 // foi modelado no card Odoo #378. As demais entidades entram por card próprio, com migration.
 // Relações entre módulos existem só no banco (FK); no código, um módulo continua acessando
 // o outro apenas pelo Service público.
@@ -37,6 +37,7 @@ model User {
   leadsCreated       Lead[]             @relation("LeadCreatedBy")
   leadsOwned         Lead[]             @relation("LeadOwner")
   stageChanges       LeadStageHistory[]
+  interactions       Interaction[]
   diagnosesAuthored  Diagnosis[]
   contractsFinalized Contract[]
 
@@ -75,13 +76,14 @@ model Lead {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  client    Client             @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  stage     FunnelStage        @relation(fields: [stageId], references: [id], onDelete: Restrict)
-  createdBy User               @relation("LeadCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  owner     User?              @relation("LeadOwner", fields: [ownerId], references: [id], onDelete: SetNull)
-  histories LeadStageHistory[]
-  diagnosis Diagnosis?
-  contract  Contract?
+  client       Client             @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  stage        FunnelStage        @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  createdBy    User               @relation("LeadCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  owner        User?              @relation("LeadOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  histories    LeadStageHistory[]
+  interactions Interaction[]
+  diagnosis    Diagnosis?
+  contract     Contract?
 
   @@index([stageId]) // Kanban e listagem filtrada por etapa
   @@index([clientId]) // leads de um cliente
@@ -106,6 +108,32 @@ model LeadStageHistory {
 
   @@index([leadId, changedAt]) // linha do tempo de um lead, em ordem
   @@map("lead_stage_histories")
+}
+
+// Histórico de comunicação com o lead (RF10, RN18, ADR 0006). Append-only: sem updated_at,
+// e o service nunca altera nem apaga linhas desta tabela.
+enum InteractionType {
+  CALL
+  EMAIL
+  MEETING
+  MESSAGE
+  OTHER
+}
+
+model Interaction {
+  id         String          @id @default(uuid())
+  leadId     String          @map("lead_id")
+  authorId   String          @map("author_id")
+  type       InteractionType
+  summary    String
+  occurredAt DateTime        @map("occurred_at")
+  createdAt  DateTime        @default(now()) @map("created_at")
+
+  lead   Lead @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([leadId, occurredAt]) // linha do tempo do lead, em ordem
+  @@map("interactions")
 }
 
 // ===== módulo: clients =====
