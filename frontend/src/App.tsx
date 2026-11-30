@@ -1,18 +1,13 @@
-// Roteamento (ex.: react-router) � decis�o de arquitetura: registrar em docs/decisions/ antes de adicionar.
-//export default function App() {
-//return <HomePage />;
-//}
-
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import { DashboardLayout } from './components/DashboardLayout/DashboardLayout';
+import { DashboardLayout } from './components/templates/DashboardLayout';
 import { LeadsPage } from './pages/LeadsPage';
 import { KanbanPage } from './pages/KanbanPage';
 import { ClientesPage } from './pages/ClientesPage';
 import { ContratosPage } from './pages/ContratosPage';
 import { ProjetosPage } from './pages/ProjetosPage';
-import './styles/tokens.css';
 
+// Navegação provisória por estado. A biblioteca de rotas depende da aprovação do ADR 0005.
 const pages: Record<string, ReactElement> = {
   '/leads': <LeadsPage />,
   '/kanban': <KanbanPage />,
@@ -21,7 +16,7 @@ const pages: Record<string, ReactElement> = {
   '/projetos': <ProjetosPage />,
 };
 
-function App() {
+export default function App() {
   const [activePath, setActivePath] = useState('/leads');
 
   return (
@@ -30,5 +25,3 @@ function App() {
     </DashboardLayout>
   );
 }
-
-export default App;

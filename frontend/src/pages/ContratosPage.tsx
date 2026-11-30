@@ -1,4 +1,4 @@
-import { UnderConstruction } from '../components/UnderConstruction/UnderConstruction';
+import { UnderConstruction } from '../components/molecules/UnderConstruction';
 
 export function ContratosPage() {
   return <UnderConstruction pageName="Contratos" />;

@@ -1,11 +1,8 @@
-# ADR 0005: Biblioteca de rotas do frontend
+# 0005 · Biblioteca de rotas do frontend
 
-> Confirme o número na pasta `docs/decisions/` e copie o formato do ADR 0004, se for diferente deste.
-
-- **Status:** Proposto
-- **Data:** AAAA-MM-DD
-- **Autor:** <seu nome>
-- **Aprovador:** Ilton (Tech Lead)
+- **Data:** 2026-11-27
+- **Status:** Proposta
+- **Responsável:** Guilherme (aprovação: Ilton Batista, Tech Lead)
 
 ## Contexto
 
