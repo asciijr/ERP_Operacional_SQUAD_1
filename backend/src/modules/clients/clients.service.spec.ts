@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import { ClientStatus } from '@prisma/client';
+import { ClientStatus, Prisma } from '@prisma/client';
 import { ClientsRepository } from './clients.repository';
 import { ClientsService } from './clients.service';
 
@@ -110,5 +110,19 @@ describe('ClientsService', () => {
       service.create({ name: 'Empresa Y', status: 'INVALID' as ClientStatus }),
     ).rejects.toThrow(BadRequestException);
     expect(repository.create).not.toHaveBeenCalled();
+  });
+
+  it('deve lançar ConflictException quando o banco rejeitar CNPJ duplicado (cadastro simultâneo)', async () => {
+    repository.findByCnpj.mockResolvedValue(null);
+    repository.create.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
+    );
+
+    await expect(
+      service.create({ name: 'Empresa Z', cnpj: '12.345.678/0001-95' }),
+    ).rejects.toThrow(ConflictException);
   });
 });

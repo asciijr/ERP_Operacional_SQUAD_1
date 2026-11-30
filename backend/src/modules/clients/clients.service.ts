@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
-import { Client, ClientStatus } from '@prisma/client';
+import { Client, ClientStatus, Prisma } from '@prisma/client';
 import { ClientsRepository } from './clients.repository';
 
 export interface CreateClientInput {
@@ -24,6 +24,11 @@ export class ClientsService {
       throw new BadRequestException('O nome do cliente é obrigatório.');
     }
 
+    const status = input.status ?? ClientStatus.ACTIVE;
+    if (!Object.values(ClientStatus).includes(status)) {
+      throw new BadRequestException('Status de cliente inválido.');
+    }
+
     let normalizedCnpj: string | null = null;
     if (input.cnpj !== undefined && input.cnpj !== null && input.cnpj.trim() !== '') {
       normalizedCnpj = input.cnpj.replace(/\D/g, '');
@@ -37,17 +42,20 @@ export class ClientsService {
       }
     }
 
-    const status = input.status ?? ClientStatus.ACTIVE;
-    if (!Object.values(ClientStatus).includes(status)) {
-      throw new BadRequestException('Status de cliente inválido.');
+    try {
+      return await this.clientsRepository.create({
+        name,
+        cnpj: normalizedCnpj,
+        segment: input.segment?.trim() || null,
+        status,
+        notes: input.notes?.trim() || null,
+      });
+    } catch (error) {
+      // Dois cadastros simultâneos com o mesmo CNPJ passam pelo findByCnpj; o índice único barra o segundo.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('Já existe um cliente cadastrado com este CNPJ.');
+      }
+      throw error;
     }
-
-    return this.clientsRepository.create({
-      name,
-      cnpj: normalizedCnpj,
-      segment: input.segment?.trim() || null,
-      status,
-      notes: input.notes?.trim() || null,
-    });
   }
 }

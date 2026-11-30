@@ -17,6 +17,3 @@ export class ClientsRepository {
     return this.prisma.client.findUnique({ where: { cnpj } });
   }
 }
-
-
-
