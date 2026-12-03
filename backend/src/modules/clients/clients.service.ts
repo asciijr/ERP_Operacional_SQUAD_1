@@ -58,4 +58,18 @@ export class ClientsService {
       throw error;
     }
   }
+
+  async findOrCreateByName(rawName: string): Promise<Client> {
+    const name = rawName?.trim();
+    if (!name) {
+      throw new BadRequestException('O nome da organização/cliente é obrigatório.');
+    }
+
+    const existing = await this.clientsRepository.findByName(name);
+    if (existing) {
+      return existing;
+    }
+
+    return this.create({ name });
+  }
 }

@@ -16,4 +16,10 @@ export class ClientsRepository {
   findByCnpj(cnpj: string): Promise<Client | null> {
     return this.prisma.client.findUnique({ where: { cnpj } });
   }
+
+  findByName(name: string): Promise<Client | null> {
+    return this.prisma.client.findFirst({
+      where: { name: { equals: name, mode: 'insensitive' } },
+    });
+  }
 }
