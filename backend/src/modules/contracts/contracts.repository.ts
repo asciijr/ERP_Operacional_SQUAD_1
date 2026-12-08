@@ -32,7 +32,7 @@ export class ContractsRepository {
    * Altera o contrato só se ele ainda estiver em DRAFT (RN14). Retorna quantas linhas mudaram:
    * 0 indica que o contrato foi finalizado (ou removido) entre a leitura e a escrita.
    */
-  async updateDraft(id: string, data: Prisma.ContractUpdateManyMutationInput): Promise<number> {
+  async updateDraft(id: string, data: Prisma.ContractUncheckedUpdateManyInput): Promise<number> {
     const { count } = await this.prisma.contract.updateMany({
       where: { id, status: ContractStatus.DRAFT },
       data,

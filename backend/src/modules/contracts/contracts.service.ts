@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Contract, ContractStatus, Prisma } from '@prisma/client';
+import { isURL } from 'class-validator';
 import { ContractsRepository } from './contracts.repository';
 
 export interface CreateContractInput {
@@ -105,5 +106,52 @@ export class ContractsService {
       throw new ConflictException('Contrato finalizado não pode ser alterado.');
     }
     return this.findById(id);
+  }
+
+  /**
+   * Fecha o contrato (RF14): valida os dados obrigatórios (RN11) e registra quem e quando formalizou.
+   * Depois disso o contrato é imutável (RN14).
+   */
+  async finalize(id: string, finalizedById: string): Promise<Contract> {
+    const contract = await this.findById(id);
+    if (contract.status === ContractStatus.FINALIZED) {
+      throw new ConflictException('Contrato já finalizado.');
+    }
+
+    const invalidFields = this.findInvalidRequiredFields(contract);
+    if (invalidFields.length > 0) {
+      throw new BadRequestException(
+        `Não é possível finalizar o contrato. Campos obrigatórios ausentes ou inválidos: ${invalidFields.join(', ')}.`,
+      );
+    }
+
+    let updatedRows: number;
+    try {
+      updatedRows = await this.contractsRepository.updateDraft(id, {
+        status: ContractStatus.FINALIZED,
+        finalizedById,
+        finalizedAt: new Date(),
+      });
+    } catch (error) {
+      // FK de finalizedById: o usuário não existe (validado pelo banco, sem acessar o módulo users)
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+        throw new BadRequestException('Usuário que finaliza o contrato não existe.');
+      }
+      throw error;
+    }
+
+    // Outra requisição finalizou o contrato entre a leitura e a escrita
+    if (updatedRows === 0) {
+      throw new ConflictException('Contrato já finalizado.');
+    }
+    return this.findById(id);
+  }
+
+  /** RN11: dados do contrato exigidos no fechamento, com as mesmas regras do cadastro. */
+  private findInvalidRequiredFields(contract: Contract): string[] {
+    const invalidFields: string[] = [];
+    if (!contract.value.greaterThan(0)) invalidFields.push('value');
+    if (!isURL(contract.driveUrl.trim())) invalidFields.push('driveUrl');
+    return invalidFields;
   }
 }

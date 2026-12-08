@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -11,6 +22,7 @@ import {
 import { ContractsService } from './contracts.service';
 import { ContractResponseDto, ContractsPageResponseDto } from './dto/contract-response.dto';
 import { CreateContractDto } from './dto/create-contract.dto';
+import { FinalizeContractDto } from './dto/finalize-contract.dto';
 import { ListContractsQueryDto } from './dto/list-contracts-query.dto';
 import { UpdateContractDto } from './dto/update-contract.dto';
 
@@ -56,5 +68,25 @@ export class ContractsController {
     @Body() dto: UpdateContractDto,
   ) {
     return this.contractsService.update(id, dto);
+  }
+
+  @Post(':id/finalize')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Finaliza o contrato validando os dados obrigatórios; depois fica imutável (RF14, RN11, RN14)',
+  })
+  @ApiOkResponse({ type: ContractResponseDto })
+  @ApiBadRequestResponse({
+    description:
+      'Body ou UUID inválido, usuário inexistente ou dados obrigatórios não atendidos (RN11)',
+  })
+  @ApiNotFoundResponse({ description: 'Contrato não encontrado' })
+  @ApiConflictResponse({ description: 'Contrato já finalizado' })
+  finalize(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() dto: FinalizeContractDto,
+  ) {
+    return this.contractsService.finalize(id, dto.finalizedById);
   }
 }
