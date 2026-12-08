@@ -192,4 +192,79 @@ describe('ContractsService', () => {
       );
     });
   });
+
+  describe('finalize', () => {
+    const USER_ID = '1b2c3d4e-0000-4000-8000-000000000100';
+
+    it('deve finalizar o contrato registrando quem e quando formalizou (RF14)', async () => {
+      const finalized = buildContract({
+        status: ContractStatus.FINALIZED,
+        finalizedById: USER_ID,
+        finalizedAt: new Date(),
+      });
+      repository.findById.mockResolvedValueOnce(buildContract()).mockResolvedValueOnce(finalized);
+      repository.updateDraft.mockResolvedValue(1);
+
+      const result = await service.finalize(CONTRACT_ID, USER_ID);
+
+      expect(repository.updateDraft).toHaveBeenCalledWith(CONTRACT_ID, {
+        status: ContractStatus.FINALIZED,
+        finalizedById: USER_ID,
+        finalizedAt: expect.any(Date),
+      });
+      expect(result).toBe(finalized);
+    });
+
+    it('deve lançar NotFoundException quando o contrato não existir', async () => {
+      repository.findById.mockResolvedValue(null);
+
+      await expect(service.finalize(CONTRACT_ID, USER_ID)).rejects.toThrow(NotFoundException);
+      expect(repository.updateDraft).not.toHaveBeenCalled();
+    });
+
+    it('deve lançar ConflictException quando o contrato já estiver finalizado (RN14)', async () => {
+      repository.findById.mockResolvedValue(
+        buildContract({ status: ContractStatus.FINALIZED, finalizedAt: new Date() }),
+      );
+
+      await expect(service.finalize(CONTRACT_ID, USER_ID)).rejects.toThrow(ConflictException);
+      expect(repository.updateDraft).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['value zerado', { value: new Prisma.Decimal('0') }],
+      ['driveUrl vazio', { driveUrl: '   ' }],
+      ['driveUrl inválido', { driveUrl: 'nao-e-url' }],
+    ])(
+      'deve lançar BadRequestException quando os dados obrigatórios não forem atendidos (RN11): %s',
+      async (_case, overrides) => {
+        repository.findById.mockResolvedValue(buildContract(overrides));
+
+        await expect(service.finalize(CONTRACT_ID, USER_ID)).rejects.toThrow(BadRequestException);
+        expect(repository.updateDraft).not.toHaveBeenCalled();
+      },
+    );
+
+    it('deve informar na mensagem todos os campos que impedem o fechamento (RN11)', async () => {
+      repository.findById.mockResolvedValue(
+        buildContract({ value: new Prisma.Decimal('0'), driveUrl: '' }),
+      );
+
+      await expect(service.finalize(CONTRACT_ID, USER_ID)).rejects.toThrow(/value.*driveUrl/);
+    });
+
+    it('deve lançar BadRequestException quando o usuário que finaliza não existir', async () => {
+      repository.findById.mockResolvedValue(buildContract());
+      repository.updateDraft.mockRejectedValue(prismaError('P2003'));
+
+      await expect(service.finalize(CONTRACT_ID, USER_ID)).rejects.toThrow(BadRequestException);
+    });
+
+    it('deve lançar ConflictException quando o contrato for finalizado por outra requisição ao mesmo tempo', async () => {
+      repository.findById.mockResolvedValue(buildContract());
+      repository.updateDraft.mockResolvedValue(0);
+
+      await expect(service.finalize(CONTRACT_ID, USER_ID)).rejects.toThrow(ConflictException);
+    });
+  });
 });

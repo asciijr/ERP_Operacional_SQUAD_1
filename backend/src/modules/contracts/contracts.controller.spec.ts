@@ -56,3 +56,18 @@ describe('ContractsController', () => {
     expect(service.update).toHaveBeenCalledWith(CONTRACT_ID, dto);
   });
 });
+
+describe('ContractsController: fechamento', () => {
+  it('POST /contracts/:id/finalize delega o fechamento com o usuário que formaliza', async () => {
+    const userId = '1b2c3d4e-0000-4000-8000-000000000100';
+    const service = { finalize: jest.fn() };
+    const moduleRef = await Test.createTestingModule({
+      controllers: [ContractsController],
+      providers: [{ provide: ContractsService, useValue: service }],
+    }).compile();
+
+    await moduleRef.get(ContractsController).finalize(CONTRACT_ID, { finalizedById: userId });
+
+    expect(service.finalize).toHaveBeenCalledWith(CONTRACT_ID, userId);
+  });
+});
