@@ -10,6 +10,8 @@ React (Vite) ──HTTP/REST──▶ NestJS (Monolito Modular) ──Prisma─�
 ```
 Fluxo: Marketing cadastra lead → Comercial move no Kanban e preenche diagnóstico → contrato fechado → **projeto criado automaticamente (idempotente, em transação)** → painel de acompanhamento.
 
+Contratos da API (rotas, payloads, formato de erro e paginação): [api-contracts.md](api-contracts.md).
+
 ## Módulos do backend e responsáveis sugeridos
 
 > Responsável = lidera e garante integração; não faz tudo sozinho. Fonte: Plano de Distribuição da Squad 1 (proposta, revisar após a Sprint 1).
