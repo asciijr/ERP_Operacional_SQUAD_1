@@ -100,6 +100,11 @@ export class ContractsService {
     if (input.value !== undefined) data.value = input.value;
     if (input.driveUrl !== undefined) data.driveUrl = input.driveUrl.trim();
 
+    // Body sem campos: nada a alterar. Sem isso o updateMany devolve 0 linhas e vira um 409 falso.
+    if (Object.keys(data).length === 0) {
+      return contract;
+    }
+
     // A escrita só acontece se o contrato ainda estiver em DRAFT (RN14), mesmo com um fechamento simultâneo
     const updatedRows = await this.contractsRepository.updateDraft(id, data);
     if (updatedRows === 0) {

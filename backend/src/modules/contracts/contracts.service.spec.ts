@@ -191,6 +191,23 @@ describe('ContractsService', () => {
         ConflictException,
       );
     });
+
+    it('deve devolver o contrato sem gravar quando o body vier vazio', async () => {
+      const draft = buildContract();
+      repository.findById.mockResolvedValue(draft);
+
+      await expect(service.update(CONTRACT_ID, {})).resolves.toBe(draft);
+      expect(repository.updateDraft).not.toHaveBeenCalled();
+    });
+
+    it('deve lançar ConflictException com body vazio em contrato FINALIZED (RN14)', async () => {
+      repository.findById.mockResolvedValue(
+        buildContract({ status: ContractStatus.FINALIZED, finalizedAt: new Date() }),
+      );
+
+      await expect(service.update(CONTRACT_ID, {})).rejects.toThrow(ConflictException);
+      expect(repository.updateDraft).not.toHaveBeenCalled();
+    });
   });
 
   describe('finalize', () => {
