@@ -18,7 +18,10 @@ export interface CreateClientInput {
 export class ClientsService {
   constructor(private readonly clientsRepository: ClientsRepository) {}
 
-  async create(input: CreateClientInput): Promise<Client> {
+  async create(
+    input: CreateClientInput,
+    tx?: Prisma.TransactionClient,
+  ): Promise<Client> {
     const name = input.name?.trim();
     if (!name) {
       throw new BadRequestException('O nome do cliente é obrigatório.');
@@ -36,20 +39,26 @@ export class ClientsService {
         throw new BadRequestException('CNPJ inválido: informe 14 dígitos numéricos.');
       }
 
-      const existing = await this.clientsRepository.findByCnpj(normalizedCnpj);
+      const existing = tx
+        ? await this.clientsRepository.findByCnpj(normalizedCnpj, tx)
+        : await this.clientsRepository.findByCnpj(normalizedCnpj);
       if (existing) {
         throw new ConflictException('Já existe um cliente cadastrado com este CNPJ.');
       }
     }
 
+    const payload: Prisma.ClientCreateInput = {
+      name,
+      cnpj: normalizedCnpj,
+      segment: input.segment?.trim() || null,
+      status,
+      notes: input.notes?.trim() || null,
+    };
+
     try {
-      return await this.clientsRepository.create({
-        name,
-        cnpj: normalizedCnpj,
-        segment: input.segment?.trim() || null,
-        status,
-        notes: input.notes?.trim() || null,
-      });
+      return tx
+        ? await this.clientsRepository.create(payload, tx)
+        : await this.clientsRepository.create(payload);
     } catch (error) {
       // Dois cadastros simultâneos com o mesmo CNPJ passam pelo findByCnpj; o índice único barra o segundo.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -57,5 +66,24 @@ export class ClientsService {
       }
       throw error;
     }
+  }
+
+  async findOrCreateByName(
+    rawName: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<Client> {
+    const name = rawName?.trim();
+    if (!name) {
+      throw new BadRequestException('O nome da organização/cliente é obrigatório.');
+    }
+
+    const existing = tx
+      ? await this.clientsRepository.findByName(name, tx)
+      : await this.clientsRepository.findByName(name);
+    if (existing) {
+      return existing;
+    }
+
+    return tx ? this.create({ name }, tx) : this.create({ name });
   }
 }
