@@ -330,7 +330,8 @@ Etapas padrão (seed, `backend/prisma/seed.ts`):
 
 Módulo `leads` · tabela `Lead` · cards 11 e 12 · RF01–RF03.
 
-**Recurso `Lead`** (as respostas incluem `client`, `stage`, `owner` e `createdBy`)
+**Recurso `Lead`** (as respostas incluem `client`, `stage`, `owner` e `createdBy`; `owner` e `createdBy`
+vêm só com `id` e `name`, sem e-mail)
 
 ```json
 {
@@ -349,7 +350,7 @@ Módulo `leads` · tabela `Lead` · cards 11 e 12 · RF01–RF03.
   "client": { "id": "3f2b8c1e-…", "name": "Cliente Exemplo LTDA", "...": "campos de Client" },
   "stage": { "id": "…", "key": "prospeccao", "name": "Prospecção", "position": 1, "...": "…" },
   "owner": null,
-  "createdBy": { "id": "…", "email": "usuario@exemplo.com", "name": "Usuário Exemplo", "...": "…" }
+  "createdBy": { "id": "…", "name": "Usuário Exemplo" }
 }
 ```
 
@@ -423,14 +424,14 @@ Se `organization` mudar, o lead é vinculado ao cliente com esse nome (criado se
 
 | Campo | Tipo | Regra |
 |---|---|---|
-| `contactName`, `organization`, `need`, `source` | string | se enviados, não podem ser vazios |
+| `contactName`, `organization`, `need`, `source` | string | se enviados, não podem ser vazios nem `null` |
 | `contactPhone` | string \| null | `null` ou vazio limpa o campo |
 | `ownerId` | UUID v4 \| null | `null` remove o responsável |
 
 | Código | Quando | `message` |
 |---|---|---|
 | `200` | atualizado | corpo = `Lead` |
-| `400` | campo enviado vazio | `O nome do contato não pode ser vazio.`, `A organização não pode ser vazia.`, `A necessidade não pode ser vazia.`, `A origem não pode ser vazia.` |
+| `400` | campo enviado vazio ou `null` (DTO, `message` em array) | `O nome do contato não pode ser vazio.`, `A organização não pode ser vazia.`, `A necessidade não pode ser vazia.`, `A origem não pode ser vazia.` |
 | `400` | `ownerId` não existe | `Responsável comercial informado não existe.` |
 | `400` | UUID inválido | ver [seção 2](#2-formato-de-erro) |
 | `404` | lead não existe | `Lead não encontrado.` |
@@ -586,21 +587,22 @@ Módulo `contracts` · tabela `Contract` (um por lead) · cards 20 e 21 · RF12�
 | `value` | string decimal | ver [convenções](#1-convenções-gerais) |
 | `status` | `"DRAFT" \| "FINALIZED"` | `FINALIZED` é **imutável** (RN14) |
 
-### `POST /contracts` · 📝 Planejada (card 20)
+### `POST /contracts` · 🔄 Em PR (`feat/32-api-contratos`)
 
 | Campo | Tipo | Obrigatório | Regra |
 |---|---|---|---|
 | `leadId` | UUID v4 | sim | lead existente, sem contrato |
-| `value` | number | sim | maior que zero, até 2 casas decimais |
-| `driveUrl` | string | sim | URL do documento no Drive |
+| `value` | number | sim | maior que zero, até 2 casas decimais, no máximo `9999999999.99` (limite do `Decimal(12,2)`) |
+| `driveUrl` | string | sim | URL válida do documento no Drive (o backend aplica `trim`) |
 
-| Código | Quando |
-|---|---|
-| `201` | criado com `status: "DRAFT"` |
-| `400` | DTO inválido ou `leadId` inexistente |
-| `409` | o lead já tem contrato |
+| Código | Quando | `message` |
+|---|---|---|
+| `201` | criado com `status: "DRAFT"` | corpo = `Contract` |
+| `400` | DTO inválido (array) | ex.: `O identificador do lead deve ser um UUID válido.`, `O valor do contrato deve ser maior que zero.`, `O valor do contrato excede o limite permitido.`, `O link do documento no Drive deve ser uma URL válida.` |
+| `400` | `leadId` inexistente | `Lead informado não existe.` |
+| `409` | o lead já tem contrato | `Este lead já possui contrato.` |
 
-### `GET /contracts` · 📝 Planejada
+### `GET /contracts` · 🔄 Em PR (`feat/32-api-contratos`)
 
 Lista paginada ([seção 3](#3-paginação)), mais recentes primeiro.
 
@@ -611,17 +613,23 @@ Lista paginada ([seção 3](#3-paginação)), mais recentes primeiro.
 
 `200` → `{ data: Contract[], page, pageSize, total }` · `400` → query inválida.
 
-### `GET /contracts/{id}` · 📝 Planejada
+### `GET /contracts/{id}` · 🔄 Em PR (`feat/32-api-contratos`)
 
-`200` → `Contract` · `400` → UUID inválido · `404` → contrato não existe.
+`200` → `Contract` · `400` → UUID inválido · `404` → `Contrato não encontrado.`
 
-### `PATCH /contracts/{id}` · 📝 Planejada (card 20)
+### `PATCH /contracts/{id}` · 🔄 Em PR (`feat/32-api-contratos`)
 
-Atualiza `value` e/ou `driveUrl` de um contrato em `DRAFT`.
+Atualiza `value` e/ou `driveUrl` de um contrato em `DRAFT`, com as mesmas regras do `POST`. `leadId` não pode
+ser alterado (`400 property leadId should not exist`), e `null` nos dois campos é recusado.
 
-`200` → `Contract` · `400` → DTO inválido · `404` → contrato não existe · `409` → contrato `FINALIZED` (RN14).
+| Código | Quando | `message` |
+|---|---|---|
+| `200` | atualizado; body vazio devolve o contrato sem alterar | corpo = `Contract` |
+| `400` | DTO inválido ou UUID inválido | array (DTO) ou ver [seção 2](#2-formato-de-erro) |
+| `404` | contrato não existe | `Contrato não encontrado.` |
+| `409` | contrato `FINALIZED`, inclusive se finalizado durante a alteração (RN14) | `Contrato finalizado não pode ser alterado.` |
 
-### `POST /contracts/{id}/finalize` · 📝 Planejada (card 21)
+### `POST /contracts/{id}/finalize` · 🔄 Em PR (`feat/32-api-contratos`)
 
 Fecha o contrato: `status` passa a `FINALIZED`, com `finalizedById` e `finalizedAt`.
 
@@ -629,12 +637,16 @@ Fecha o contrato: `status` passa a `FINALIZED`, com `finalizedById` e `finalized
 |---|---|---|
 | `finalizedById` | UUID v4 | sim ([provisório](#identificação-do-usuário)) |
 
-| Código | Quando |
-|---|---|
-| `200` | finalizado; corpo = `Contract` |
-| `400` | DTO inválido, `finalizedById` inexistente ou validação de fechamento não atendida (RN11, definida na suíte do card 21) |
-| `404` | contrato não existe |
-| `409` | contrato já finalizado |
+**RN11 (proposta do PR, aguarda confirmação):** para finalizar, `value > 0` e `driveUrl` precisa ser URL válida.
+
+| Código | Quando | `message` |
+|---|---|---|
+| `200` | finalizado | corpo = `Contract` |
+| `400` | DTO inválido | `O identificador de quem finaliza o contrato deve ser um UUID válido.` |
+| `400` | `finalizedById` inexistente | `Usuário que finaliza o contrato não existe.` |
+| `400` | RN11 não atendida | `Não é possível finalizar o contrato. Campos obrigatórios ausentes ou inválidos: value, driveUrl.` (lista só os campos com problema) |
+| `404` | contrato não existe | `Contrato não encontrado.` |
+| `409` | contrato já finalizado (inclusive em fechamentos simultâneos: um `200`, os demais `409`) | `Contrato já finalizado.` |
 
 > A conversão contrato → projeto (cards 22+, RN10, RN12, RN13) fica fora deste documento.
 
@@ -651,7 +663,7 @@ Fecha o contrato: `status` passa a `FINALIZED`, com `finalizedById` e `finalized
 | 5 | `value` do contrato: entrada `number`, saída string decimal | proposta | validar com o Tech Lead no card 20 |
 | 6 | Caminhos das rotas 📝 Planejadas | proposta | confirmar na suíte de cada card |
 | 7 | Contatos (`Contact`), interações (`Interaction`), conversão em projeto e entrada de leads externos (RF22) | fora deste documento | documentar por card próprio |
-| 8 | Mensagens nativas do NestJS (UUID, rota inexistente, 500) | do framework (NestJS 10) | conferir no container ao implementar a primeira rota de cada tipo |
+| 8 | Mensagens nativas do NestJS (UUID, rota inexistente, 500) | conferidas no container em 2026-12-09 (iguais à [seção 2](#2-formato-de-erro)) | — |
 
 ---
 
@@ -660,3 +672,4 @@ Fecha o contrato: `status` passa a `FINALIZED`, com `finalizedById` e `finalized
 | Data | Mudança |
 |---|---|
 | 2026-12-07 | Versão inicial: convenções, formato de erro, paginação e contratos de clientes, etapas, leads, movimentação, diagnóstico e contratos |
+| 2026-12-09 | Leads alinhados ao PR #18 (`owner`/`createdBy` sem e-mail, `null` recusado no `PATCH`); contratos alinhados ao PR #21 (status Em PR, mensagens, limite de `value`, RN11 e body vazio no `PATCH`); pendência 8 conferida |
