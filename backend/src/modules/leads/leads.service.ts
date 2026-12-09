@@ -74,11 +74,12 @@ export class LeadsService {
       );
     }
 
-    const client = await this.clientsService.findOrCreateByName(organization);
-
     try {
       return await this.leadsRepository.createWithInitialHistory({
-        clientId: client.id,
+        resolveClientId: async (tx) => {
+          const client = await this.clientsService.findOrCreateByName(organization, tx);
+          return client.id;
+        },
         stageId: initialStage.id,
         createdById,
         ownerId: input.ownerId?.trim() || null,
@@ -134,24 +135,29 @@ export class LeadsService {
 
     await this.findOne(id);
 
-    let clientId: string | undefined;
-    if (input.organization !== undefined) {
-      const client = await this.clientsService.findOrCreateByName(input.organization.trim());
-      clientId = client.id;
-    }
+    const normalizedOrganization = input.organization?.trim();
+    const resolveClientId = normalizedOrganization
+      ? async (tx: Prisma.TransactionClient) => {
+          const client = await this.clientsService.findOrCreateByName(normalizedOrganization, tx);
+          return client.id;
+        }
+      : undefined;
 
     try {
-      return await this.leadsRepository.update(id, {
-        ...(clientId ? { clientId } : {}),
-        ...(input.contactName !== undefined ? { contactName: input.contactName.trim() } : {}),
-        ...(input.contactPhone !== undefined
-          ? { contactPhone: input.contactPhone?.trim() || null }
-          : {}),
-        ...(input.organization !== undefined ? { organization: input.organization.trim() } : {}),
-        ...(input.need !== undefined ? { need: input.need.trim() } : {}),
-        ...(input.source !== undefined ? { source: input.source.trim() } : {}),
-        ...(input.ownerId !== undefined ? { ownerId: input.ownerId?.trim() || null } : {}),
-      });
+      return await this.leadsRepository.update(
+        id,
+        {
+          ...(input.contactName !== undefined ? { contactName: input.contactName.trim() } : {}),
+          ...(input.contactPhone !== undefined
+            ? { contactPhone: input.contactPhone?.trim() || null }
+            : {}),
+          ...(normalizedOrganization !== undefined ? { organization: normalizedOrganization } : {}),
+          ...(input.need !== undefined ? { need: input.need.trim() } : {}),
+          ...(input.source !== undefined ? { source: input.source.trim() } : {}),
+          ...(input.ownerId !== undefined ? { ownerId: input.ownerId?.trim() || null } : {}),
+        },
+        resolveClientId,
+      );
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
         throw new BadRequestException('Responsável comercial informado não existe.');

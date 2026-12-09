@@ -3,7 +3,8 @@ import { FunnelStage, Lead, Prisma } from '@prisma/client';
 import { PrismaService } from '../../shared/database/prisma.service';
 
 export interface CreateLeadRecordInput {
-  clientId: string;
+  clientId?: string;
+  resolveClientId?: (tx: Prisma.TransactionClient) => Promise<string>;
   stageId: string;
   createdById: string;
   ownerId?: string | null;
@@ -22,8 +23,8 @@ export interface FindManyLeadsFilter {
 const LEAD_DEFAULT_INCLUDE = {
   client: true,
   stage: true,
-  owner: true,
-  createdBy: true,
+  owner: { select: { id: true, name: true } },
+  createdBy: { select: { id: true, name: true } },
 } satisfies Prisma.LeadInclude;
 
 /**
@@ -45,9 +46,17 @@ export class LeadsRepository {
 
   async createWithInitialHistory(data: CreateLeadRecordInput): Promise<Lead> {
     return this.prisma.$transaction(async (tx) => {
+      const clientId = data.resolveClientId
+        ? await data.resolveClientId(tx)
+        : data.clientId;
+
+      if (!clientId) {
+        throw new Error('clientId ou resolveClientId é obrigatório para criar o lead.');
+      }
+
       const lead = await tx.lead.create({
         data: {
-          clientId: data.clientId,
+          clientId,
           stageId: data.stageId,
           createdById: data.createdById,
           ownerId: data.ownerId ?? null,
@@ -91,11 +100,26 @@ export class LeadsRepository {
     });
   }
 
-  update(id: string, data: Prisma.LeadUncheckedUpdateInput): Promise<Lead> {
-    return this.prisma.lead.update({
-      where: { id },
-      data,
-      include: LEAD_DEFAULT_INCLUDE,
+  async update(
+    id: string,
+    data: Prisma.LeadUncheckedUpdateInput,
+    resolveClientId?: (tx: Prisma.TransactionClient) => Promise<string>,
+  ): Promise<Lead> {
+    if (!resolveClientId) {
+      return this.prisma.lead.update({
+        where: { id },
+        data,
+        include: LEAD_DEFAULT_INCLUDE,
+      });
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const clientId = await resolveClientId(tx);
+      return tx.lead.update({
+        where: { id },
+        data: { ...data, clientId },
+        include: LEAD_DEFAULT_INCLUDE,
+      });
     });
   }
 }

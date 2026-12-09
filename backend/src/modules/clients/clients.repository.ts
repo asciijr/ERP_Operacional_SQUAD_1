@@ -9,16 +9,25 @@ import { PrismaService } from '../../shared/database/prisma.service';
 export class ClientsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(data: Prisma.ClientCreateInput): Promise<Client> {
-    return this.prisma.client.create({ data });
+  create(
+    data: Prisma.ClientCreateInput,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<Client> {
+    return db.client.create({ data });
   }
 
-  findByCnpj(cnpj: string): Promise<Client | null> {
-    return this.prisma.client.findUnique({ where: { cnpj } });
+  findByCnpj(
+    cnpj: string,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<Client | null> {
+    return db.client.findUnique({ where: { cnpj } });
   }
 
-  findByName(name: string): Promise<Client | null> {
-    return this.prisma.client.findFirst({
+  findByName(
+    name: string,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<Client | null> {
+    return db.client.findFirst({
       where: { name: { equals: name, mode: 'insensitive' } },
     });
   }

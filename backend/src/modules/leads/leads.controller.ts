@@ -26,6 +26,8 @@ export class LeadsController {
     return this.leadsService.listFunnelStages();
   }
 
+  // TODO(DP12): Substituir o header provisório x-user-role e o createdById do payload
+  // pelo contexto real do usuário autenticado e pela matriz de permissões definitiva.
   @Post()
   @ApiOperation({ summary: 'Cadastra um novo lead na primeira etapa do funil (RF01-RF03, RN01)' })
   @ApiHeader({
