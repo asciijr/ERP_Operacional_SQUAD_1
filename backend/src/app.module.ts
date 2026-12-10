@@ -1,4 +1,6 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { DevAuthMiddleware, RolesGuard } from './shared/auth';
 import { DatabaseModule } from './shared/database/database.module';
 import { HealthController } from './shared/health/health.controller';
 import { LeadsModule } from './modules/leads/leads.module';
@@ -25,5 +27,10 @@ import { UsersModule } from './modules/users/users.module';
     UsersModule,
   ],
   controllers: [HealthController],
+  providers: [{ provide: APP_GUARD, useClass: RolesGuard }],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(DevAuthMiddleware).forRoutes('*');
+  }
+}
