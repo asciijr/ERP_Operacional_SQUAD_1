@@ -121,6 +121,19 @@ describe('Auth provisório e RolesGuard', () => {
       expect(user).toBeUndefined();
     });
 
+    it.each([undefined, '', 'staging', 'Production'])(
+      'ignora headers provisórios quando NODE_ENV é %p',
+      (nodeEnv) => {
+        if (nodeEnv === undefined) {
+          delete process.env.NODE_ENV;
+        } else {
+          process.env.NODE_ENV = nodeEnv;
+        }
+        const user = extractProvisionalUser({ [DEV_USER_ROLE_HEADER]: 'DIRETORIA' });
+        expect(user).toBeUndefined();
+      },
+    );
+
     it('não sobrescreve req.user quando já existe usuário autenticado', () => {
       const middleware = new DevAuthMiddleware();
       const existingUser: AuthUser = { id: 'real-user', role: 'DIRETORIA' };
@@ -168,6 +181,19 @@ describe('Auth provisório e RolesGuard', () => {
       const guard = new RolesGuard(reflector);
       const context = createMockExecutionContext({
         user: { id: 'u1', role: 'MARKETING' },
+        headers: {},
+      });
+
+      expect(guard.canActivate(context)).toBe(false);
+    });
+
+    it('nega acesso quando a lista de perfis está vazia', () => {
+      const reflector = {
+        getAllAndOverride: jest.fn().mockReturnValue([]),
+      } as unknown as Reflector;
+      const guard = new RolesGuard(reflector);
+      const context = createMockExecutionContext({
+        user: { id: 'u1', role: 'DIRETORIA' },
         headers: {},
       });
 

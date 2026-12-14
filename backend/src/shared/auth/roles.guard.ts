@@ -1,6 +1,5 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { extractProvisionalUser } from './dev-auth.middleware';
 import type { AuthenticatedRequest, Role } from './roles';
 import { ROLES_KEY } from './roles.decorator';
 
@@ -19,17 +18,13 @@ export class RolesGuard implements CanActivate {
       context.getClass(),
     ]);
 
-    if (!requiredRoles || requiredRoles.length === 0) {
+    if (!requiredRoles) {
       return true;
     }
 
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const user = request.user ?? extractProvisionalUser(request.headers);
-
-    if (!user) {
-      return false;
-    }
-
-    return requiredRoles.includes(user.role);
+    // Única fonte de identidade: req.user (hoje o DevAuthMiddleware; depois, o JWT do Squad 2).
+    const user = request.user;
+    return user !== undefined && requiredRoles.includes(user.role);
   }
 }

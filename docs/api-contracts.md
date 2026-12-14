@@ -83,8 +83,11 @@ de autenticação. Esta seção só resume o que impacta as rotas deste document
 
 Enquanto a integração com o `auth` não chega ao backend do Squad 1:
 
-- o **perfil** vai no header `x-user-role` (`MARKETING` ou `COMERCIAL`; o backend ignora caixa e espaços).
-  Rotas que checam perfil indicam o header na própria seção;
+- o **perfil** vai no header `x-user-role` (`MARKETING`, `COMERCIAL`, `PROJETOS`, `TECH_LEAD` ou `DIRETORIA`;
+  o backend ignora caixa e espaços). Rotas que checam perfil indicam o header na própria seção;
+- rotas novas restringem perfis com `@Roles(...)` (`backend/src/shared/auth`): sem perfil autorizado, a resposta
+  é `403`. Nesse mecanismo os headers só valem com `NODE_ENV` `development` ou `test`, e o header opcional
+  `x-dev-user-id` simula o id do usuário. `POST /leads` ainda lê o header direto no controller;
 - o **autor da ação** vai no body como UUID de `User` (`createdById`, `changedById`, `authorId`, `finalizedById`).
 
 Nas seções abaixo, esses campos aparecem marcados como **provisórios**. Frontend: concentre token, perfil e
