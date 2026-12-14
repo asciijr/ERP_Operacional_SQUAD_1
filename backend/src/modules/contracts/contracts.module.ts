@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ContractsController } from './contracts.controller';
+import { ContractsRepository } from './contracts.repository';
 import { ContractsService } from './contracts.service';
 
 /**
@@ -7,7 +9,8 @@ import { ContractsService } from './contracts.service';
  * dto/, entities/ e contracts.service.spec.ts. Só o ContractsService é exportado.
  */
 @Module({
-  providers: [ContractsService],
+  controllers: [ContractsController],
+  providers: [ContractsService, ContractsRepository],
   exports: [ContractsService],
 })
 export class ContractsModule {}

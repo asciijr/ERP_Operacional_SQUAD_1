@@ -1,13 +1,16 @@
 import { Module } from '@nestjs/common';
+import { ClientsModule } from '../clients/clients.module';
+import { LeadsController } from './leads.controller';
 import { LeadsRepository } from './leads.repository';
 import { LeadsService } from './leads.service';
 
 /**
  * Módulo leads: Cadastro, consulta, funil (Kanban) e histórico comercial.
- * Estrutura esperada (Guia 7.2): leads.controller.ts, leads.service.ts, leads.repository.ts,
- * dto/, entities/ e leads.service.spec.ts. Só o LeadsService é exportado.
+ * Só o LeadsService é exportado.
  */
 @Module({
+  imports: [ClientsModule],
+  controllers: [LeadsController],
   providers: [LeadsService, LeadsRepository],
   exports: [LeadsService],
 })

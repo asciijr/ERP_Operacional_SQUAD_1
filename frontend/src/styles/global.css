@@ -13,6 +13,12 @@
   --color-border: #dfe3e8;
   --color-text-muted: #5b6676;
   --color-primary-soft: #e3eef6;
+  --color-success: #065f46;
+  --color-success-soft: #d1fae5;
+  --color-warning: #92400e;
+  --color-warning-soft: #fef3c7;
+  --color-danger: #991b1b;
+  --color-danger-soft: #fee2e2;
   --font-size-base: 1rem;
   --font-size-lg: 1.25rem;
   --font-size-xl: 1.5rem;
