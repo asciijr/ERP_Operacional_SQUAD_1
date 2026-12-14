@@ -34,8 +34,20 @@ async function seedFunnelStages() {
   }
 }
 
+// Usuário fictício de desenvolvimento, até a autenticação do Squad 2 (DP12).
+// O id é fixo para casar com VITE_DEV_USER_ID do .env.example.
+async function seedDevUser() {
+  const id = '1b2c3d4e-0000-4000-8000-000000000100';
+  await prisma.user.upsert({
+    where: { id },
+    update: {},
+    create: { id, name: 'Usuário de Desenvolvimento', email: 'usuario.dev.seed@example.com' },
+  });
+}
+
 async function main() {
   await seedFunnelStages();
+  await seedDevUser();
 
   faker.seed(42); // dados determinísticos: todo mundo tem o mesmo banco local
 
