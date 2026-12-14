@@ -49,7 +49,7 @@ Teste os comandos do dia a dia:
 ```bash
 docker compose exec backend npm test
 docker compose exec frontend npm test
-docker compose exec backend npm run db:seed
+docker compose exec backend npm run db:seed   # também cria o usuário de VITE_DEV_USER_ID
 ```
 
 > 💡 Para o VS Code entender os tipos (autocomplete/ESLint), rode também `npm install` dentro de `backend/` e `frontend/` na sua máquina. Mas **comandos do projeto rodam no container**.
