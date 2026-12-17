@@ -517,50 +517,79 @@ Módulo `diagnostics` · tabela `Diagnosis` (uma ficha por lead) · cards 16 e 1
   "id": "…",
   "leadId": "7a1d2e3f-…",
   "authorId": "1b2c3d4e-…",
-  "situation": "Texto fictício sobre a situação atual",
-  "problem": null,
+  "situation": "Pedidos anotados em papel",
+  "problem": "Pedidos se perdem",
   "implication": null,
+  "attemptedSolutions": null,
   "needPayoff": null,
-  "technicalFeasibility": null,
+  "urgency": null,
+  "technicalFeasibility": "VIABLE",
+  "feasibilityJustification": null,
+  "commercialConfirmed": false,
+  "estimatedBudget": "12000",
+  "investmentCeiling": null,
   "completedAt": null,
-  "createdAt": "2026-12-07T13:45:00.000Z",
-  "updatedAt": "2026-12-07T13:45:00.000Z"
+  "createdAt": "2026-12-14T13:00:00.000Z",
+  "updatedAt": "2026-12-14T13:00:00.000Z"
 }
 ```
 
-Campos SPIN (`situation`, `problem`, `implication`, `needPayoff`) e `technicalFeasibility` são opcionais
-enquanto a ficha é preenchida aos poucos. `completedAt` diferente de `null` indica **ficha completa**.
+| Campo | Na ficha (card #389) | Tipo |
+|---|---|---|
+| `situation` | situação atual (opcional, não exigida para concluir) | string \| null |
+| `problem` | problema principal | string \| null |
+| `implication` | impacto no negócio | string \| null |
+| `attemptedSolutions` | soluções já tentadas | string \| null |
+| `needPayoff` | resultado esperado | string \| null |
+| `urgency` | urgência / prazo | string \| null |
+| `technicalFeasibility` | viabilidade: `VIABLE`, `NOT_VIABLE` ou `NEEDS_INVESTIGATION` | enum \| null |
+| `feasibilityJustification` | justificativa da viabilidade | string \| null |
+| `commercialConfirmed` | confirmação comercial | boolean (padrão `false`) |
+| `estimatedBudget` | orçamento estimado (RF11) | Decimal(12,2) \| null, chega como string |
+| `investmentCeiling` | teto de investimento (RF11) | Decimal(12,2) \| null, chega como string |
 
-### `GET /leads/{leadId}/diagnosis` · 📝 Planejada
+A ficha é preenchida aos poucos. `completedAt` diferente de `null` indica **ficha completa**; depois
+disso ela não pode mais ser alterada. O módulo `leads` consulta a conclusão por
+`DiagnosticsService.isComplete(leadId)` (card #392).
+
+### `GET /leads/{leadId}/diagnosis` · ✅ Implementada
 
 `200` → `Diagnosis` · `400` → UUID inválido · `404` → lead não existe ou ainda não tem ficha.
 
-### `PUT /leads/{leadId}/diagnosis` · 📝 Planejada
+### `PUT /leads/{leadId}/diagnosis` · ✅ Implementada
 
-Cria a ficha, se não existir, ou atualiza os campos enviados (preenchimento parcial).
+Cria a ficha, se não existir, ou atualiza **só os campos enviados**. `null` limpa o campo; textos
+são gravados sem espaços nas pontas e texto vazio vira `null`. Na atualização, `authorId` não troca
+o autor original.
 
 | Campo | Tipo | Obrigatório |
 |---|---|---|
 | `authorId` | UUID v4 | sim ([provisório](#identificação-do-usuário)) |
-| `situation`, `problem`, `implication`, `needPayoff`, `technicalFeasibility` | string \| null | não |
+| campos de texto | string (até 2000 caracteres) \| null | não |
+| `technicalFeasibility` | `VIABLE` \| `NOT_VIABLE` \| `NEEDS_INVESTIGATION` \| null | não |
+| `commercialConfirmed` | boolean | não |
+| `estimatedBudget`, `investmentCeiling` | número > 0, até 2 casas e até 9.999.999.999,99 \| null | não |
 
 | Código | Quando |
 |---|---|
 | `200` | ficha atualizada |
 | `201` | ficha criada |
-| `400` | DTO inválido ou `authorId` inexistente |
+| `400` | DTO inválido, `authorId` inexistente ou teto de investimento menor que o orçamento estimado |
 | `404` | lead não existe |
-| `409` | ficha já concluída (alteração bloqueada, se a suíte do card 16 assim definir) |
+| `409` | ficha já concluída, ou criada ao mesmo tempo por outra requisição |
 
-### `POST /leads/{leadId}/diagnosis/complete` · 📝 Planejada
+### `POST /leads/{leadId}/diagnosis/complete` · ✅ Implementada
 
-Marca a ficha como completa (`completedAt`).
+Marca a ficha como completa (`completedAt`). Exige preenchidos: `problem`, `implication`,
+`attemptedSolutions`, `needPayoff`, `urgency`, `technicalFeasibility`, `feasibilityJustification`,
+`estimatedBudget`, `investmentCeiling` e `commercialConfirmed = true`. Qualquer viabilidade permite
+concluir; o que fazer com `NOT_VIABLE` no avanço do funil é definido no card #392.
 
 | Código | Quando |
 |---|---|
 | `200` | concluída; corpo = `Diagnosis` |
-| `400` | falta campo exigido para concluir (lista de campos definida no card 17) |
-| `404` | lead ou ficha não existe |
+| `400` | faltam campos para concluir; a mensagem lista todos |
+| `404` | lead não existe ou não tem ficha |
 | `409` | ficha já concluída |
 
 ---
