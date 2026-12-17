@@ -179,18 +179,30 @@ model Contact {
 // ===== módulo: diagnostics =====
 // Ficha de diagnóstico SPIN (RF08). Uma por lead. Campos opcionais porque a ficha é preenchida
 // aos poucos; `completedAt` marca a ficha completa exigida para avançar de etapa (RF09, RN05, RN06).
+enum TechnicalFeasibility {
+  VIABLE
+  NOT_VIABLE
+  NEEDS_INVESTIGATION
+}
+
 model Diagnosis {
-  id                   String    @id @default(uuid())
-  leadId               String    @unique @map("lead_id")
-  authorId             String    @map("author_id")
-  situation            String?
-  problem              String?
-  implication          String?
-  needPayoff           String?   @map("need_payoff")
-  technicalFeasibility String?   @map("technical_feasibility")
-  completedAt          DateTime? @map("completed_at")
-  createdAt            DateTime  @default(now()) @map("created_at")
-  updatedAt            DateTime  @updatedAt @map("updated_at")
+  id                       String                @id @default(uuid())
+  leadId                   String                @unique @map("lead_id")
+  authorId                 String                @map("author_id")
+  situation                String?
+  problem                  String?
+  implication              String?
+  attemptedSolutions       String?               @map("attempted_solutions")
+  needPayoff               String?               @map("need_payoff")
+  urgency                  String?
+  technicalFeasibility     TechnicalFeasibility? @map("technical_feasibility")
+  feasibilityJustification String?               @map("feasibility_justification")
+  commercialConfirmed      Boolean               @default(false) @map("commercial_confirmed")
+  estimatedBudget          Decimal?              @db.Decimal(12, 2) @map("estimated_budget")
+  investmentCeiling        Decimal?              @db.Decimal(12, 2) @map("investment_ceiling")
+  completedAt              DateTime?             @map("completed_at")
+  createdAt                DateTime              @default(now()) @map("created_at")
+  updatedAt                DateTime              @updatedAt @map("updated_at")
 
   lead   Lead @relation(fields: [leadId], references: [id], onDelete: Restrict)
   author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
