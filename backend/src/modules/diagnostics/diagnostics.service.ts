@@ -1,4 +1,4 @@
-﻿import {
+import {
   BadRequestException,
   ConflictException,
   Injectable,
@@ -213,6 +213,12 @@ export class DiagnosticsService {
   }
 
   private handleCreateError(error: unknown): never {
+    // Dois PUT simultâneos no mesmo lead: o segundo create bate no @unique de leadId.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      throw new ConflictException(
+        'A ficha deste lead foi criada por outra requisição. Tente novamente.',
+      );
+    }
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
       const fieldName = String(error.meta?.field_name ?? '');
       if (fieldName.includes('author_id')) {

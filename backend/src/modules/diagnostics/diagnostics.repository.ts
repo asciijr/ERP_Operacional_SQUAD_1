@@ -1,4 +1,4 @@
-﻿import { Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Diagnosis, Prisma } from '@prisma/client';
 import { PrismaService } from '../../shared/database/prisma.service';
 

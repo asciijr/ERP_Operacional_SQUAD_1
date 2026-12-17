@@ -552,11 +552,11 @@ A ficha é preenchida aos poucos. `completedAt` diferente de `null` indica **fic
 disso ela não pode mais ser alterada. O módulo `leads` consulta a conclusão por
 `DiagnosticsService.isComplete(leadId)` (card #392).
 
-### `GET /leads/{leadId}/diagnosis` · 📝 Planejada
+### `GET /leads/{leadId}/diagnosis` · ✅ Implementada
 
 `200` → `Diagnosis` · `400` → UUID inválido · `404` → lead não existe ou ainda não tem ficha.
 
-### `PUT /leads/{leadId}/diagnosis` · 📝 Planejada
+### `PUT /leads/{leadId}/diagnosis` · ✅ Implementada
 
 Cria a ficha, se não existir, ou atualiza **só os campos enviados**. `null` limpa o campo; textos
 são gravados sem espaços nas pontas e texto vazio vira `null`. Na atualização, `authorId` não troca
@@ -576,9 +576,9 @@ o autor original.
 | `201` | ficha criada |
 | `400` | DTO inválido, `authorId` inexistente ou teto de investimento menor que o orçamento estimado |
 | `404` | lead não existe |
-| `409` | ficha já concluída |
+| `409` | ficha já concluída, ou criada ao mesmo tempo por outra requisição |
 
-### `POST /leads/{leadId}/diagnosis/complete` · 📝 Planejada
+### `POST /leads/{leadId}/diagnosis/complete` · ✅ Implementada
 
 Marca a ficha como completa (`completedAt`). Exige preenchidos: `problem`, `implication`,
 `attemptedSolutions`, `needPayoff`, `urgency`, `technicalFeasibility`, `feasibilityJustification`,

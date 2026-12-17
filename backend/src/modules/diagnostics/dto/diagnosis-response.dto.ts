@@ -1,4 +1,4 @@
-﻿import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 import { TechnicalFeasibility } from '@prisma/client';
 
 /** Formato de resposta do recurso Diagnosis, usado na documentação do Swagger. */
@@ -39,11 +39,21 @@ export class DiagnosisResponseDto {
   @ApiProperty({ example: false })
   commercialConfirmed!: boolean;
 
-  @ApiProperty({ type: Number, nullable: true, example: null })
-  estimatedBudget!: number | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '12000',
+    description: 'Decimal(12,2) serializado como string',
+  })
+  estimatedBudget!: string | null;
 
-  @ApiProperty({ type: Number, nullable: true, example: null })
-  investmentCeiling!: number | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '12000',
+    description: 'Decimal(12,2) serializado como string',
+  })
+  investmentCeiling!: string | null;
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true, example: null })
   completedAt!: Date | null;
