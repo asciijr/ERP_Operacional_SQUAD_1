@@ -1,0 +1,1 @@
+export { DiagnosisForm } from './DiagnosisForm';

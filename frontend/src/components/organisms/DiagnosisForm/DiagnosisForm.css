@@ -1,0 +1,51 @@
+.diagnosis-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.diagnosis-form__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.diagnosis-form__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.diagnosis-form__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.diagnosis-form__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.diagnosis-form__section legend {
+  padding: 0 var(--space-1);
+  font-weight: 600;
+}
+
+.diagnosis-form__confirmation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.diagnosis-form__actions {
+  display: flex;
+  justify-content: flex-end;
+}

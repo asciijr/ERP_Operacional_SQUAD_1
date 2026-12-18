@@ -32,7 +32,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
-function requestWithBody<T>(method: 'POST' | 'PATCH', path: string, body: unknown): Promise<T> {
+function requestWithBody<T>(
+  method: 'POST' | 'PUT' | 'PATCH',
+  path: string,
+  body: unknown,
+): Promise<T> {
   return request<T>(path, {
     method,
     headers: { 'Content-Type': 'application/json' },
@@ -42,4 +46,5 @@ function requestWithBody<T>(method: 'POST' | 'PATCH', path: string, body: unknow
 
 export const apiGet = <T>(path: string) => request<T>(path);
 export const apiPost = <T>(path: string, body: unknown) => requestWithBody<T>('POST', path, body);
+export const apiPut = <T>(path: string, body: unknown) => requestWithBody<T>('PUT', path, body);
 export const apiPatch = <T>(path: string, body: unknown) => requestWithBody<T>('PATCH', path, body);
