@@ -1,18 +1,3 @@
-// Schema do banco. NUNCA altere o banco manualmente: toda mudança vira migration
-//   docker compose exec backend npx prisma migrate dev --name descricao-curta
-//
-// Regra do Monolito Modular: cada módulo é dono das suas tabelas.
-// Organize os models em blocos com o comentário do módulo dono, ex.:
-//   // ===== módulo: leads =====
-//
-// Entidades candidatas (Blueprint 4.1): User, Client, Contact, Lead, FunnelStage,
-// Diagnosis, Interaction, Contract, Project, Squad, ProjectAllocation, Sprint,
-// ProjectUpdate, LeadStageHistory.
-// O fluxo comercial (Client, Contact, FunnelStage, Lead, LeadStageHistory, Interaction, Diagnosis e Contract)
-// foi modelado no card Odoo #378. As demais entidades entram por card próprio, com migration.
-// Relações entre módulos existem só no banco (FK); no código, um módulo continua acessando
-// o outro apenas pelo Service público.
-
 generator client {
   provider      = "prisma-client-js"
   binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
@@ -23,9 +8,7 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ===== módulo: users =====
-// Model mínimo de base (o Prisma exige ao menos um model).
-// PROVISÓRIO: campos definitivos dependem da DP12 (compartilhamento de usuários com o Squad 2).
+
 model User {
   id        String   @id @default(uuid())
   email     String   @unique
@@ -33,7 +16,7 @@ model User {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  // Lados inversos das relações (exigidos pelo Prisma; não criam colunas em users).
+
   leadsCreated       Lead[]             @relation("LeadCreatedBy")
   leadsOwned         Lead[]             @relation("LeadOwner")
   stageChanges       LeadStageHistory[]
@@ -44,8 +27,7 @@ model User {
   @@map("users")
 }
 
-// ===== módulo: leads =====
-// Etapas do funil comercial (ADR 0004). As regras de negócio usam sempre a `key`, nunca `name` ou `id`.
+
 model FunnelStage {
   id        String   @id @default(uuid())
   key       String   @unique
@@ -61,13 +43,13 @@ model FunnelStage {
   @@map("funnel_stages")
 }
 
-// Oportunidade comercial (RF01 a RF03). Sempre ligada a um cliente e a uma etapa do funil.
+
 model Lead {
   id           String   @id @default(uuid())
   clientId     String   @map("client_id")
   stageId      String   @map("stage_id")
   createdById  String   @map("created_by_id")
-  ownerId      String?  @map("owner_id") // responsável comercial; pode ser definido depois do cadastro
+  ownerId      String?  @map("owner_id") // respons�vel comercial; pode ser definido depois do cadastro
   contactName  String   @map("contact_name")
   contactPhone String?  @map("contact_phone")
   organization String
@@ -87,12 +69,11 @@ model Lead {
 
   @@index([stageId]) // Kanban e listagem filtrada por etapa
   @@index([clientId]) // leads de um cliente
-  @@index([ownerId]) // carteira do responsável comercial
+  @@index([ownerId]) // carteira do respons�vel comercial
   @@map("leads")
 }
 
-// Histórico de movimentação de etapa (RF05, RF07, RN07). Append-only: sem updated_at,
-// e o service nunca altera nem apaga linhas desta tabela.
+
 model LeadStageHistory {
   id          String   @id @default(uuid())
   leadId      String   @map("lead_id")
@@ -110,8 +91,7 @@ model LeadStageHistory {
   @@map("lead_stage_histories")
 }
 
-// Histórico de comunicação com o lead (RF10, RN18, ADR 0006). Append-only: sem updated_at,
-// e o service nunca altera nem apaga linhas desta tabela.
+
 enum InteractionType {
   CALL
   EMAIL
@@ -136,7 +116,7 @@ model Interaction {
   @@map("interactions")
 }
 
-// ===== módulo: clients =====
+
 enum ClientStatus {
   ACTIVE
   INACTIVE
@@ -159,7 +139,6 @@ model Client {
   @@map("clients")
 }
 
-// Pessoa de contato de um cliente (N:1). Não existe sem o cliente.
 model Contact {
   id        String   @id @default(uuid())
   clientId  String   @map("client_id")
@@ -176,9 +155,7 @@ model Contact {
   @@map("contacts")
 }
 
-// ===== módulo: diagnostics =====
-// Ficha de diagnóstico SPIN (RF08). Uma por lead. Campos opcionais porque a ficha é preenchida
-// aos poucos; `completedAt` marca a ficha completa exigida para avançar de etapa (RF09, RN05, RN06).
+
 model Diagnosis {
   id                   String    @id @default(uuid())
   leadId               String    @unique @map("lead_id")
@@ -198,13 +175,13 @@ model Diagnosis {
   @@map("diagnoses")
 }
 
-// ===== módulo: contracts =====
+
 enum ContractStatus {
   DRAFT
   FINALIZED
 }
 
-// Contrato do lead (RF12 a RF14). Um por lead. Depois de FINALIZED é imutável (RN14, regra no service).
+
 model Contract {
   id            String         @id @default(uuid())
   leadId        String         @unique @map("lead_id")
@@ -219,29 +196,6 @@ model Contract {
   lead        Lead  @relation(fields: [leadId], references: [id], onDelete: Restrict)
   finalizedBy User? @relation(fields: [finalizedById], references: [id], onDelete: Restrict)
 
-  @@index([status]) // contratos fechados para a conversão em projeto
+  @@index([status]) // contratos fechados para a convers�o em projeto
   @@map("contracts")
-}
-
-enum TipoEtapaFunil {
-  INICIAL
-  INTERMEDIARIA
-  FINAL_GANHO
-  FINAL_PERDIDO
-}
-
-model FunilEtapa {
-  id           Int            @id @default(autoincrement())
-  nome         String         @db.VarChar(100)
-  descricao    String?        @db.VarChar(500)
-  ordem        Int
-  cor          String         @default("#6B7280") @db.VarChar(7)
-  prazoDias    Int?           @map("prazo_dias")
-  tipo         TipoEtapaFunil @default(INTERMEDIARIA)
-  ativo        Boolean        @default(true)
-  criadoEm     DateTime       @default(now()) @map("criado_em")
-  atualizadoEm DateTime       @updatedAt @map("atualizado_em")
-
-  @@index([ordem])
-  @@map("funil_etapas")
 }
