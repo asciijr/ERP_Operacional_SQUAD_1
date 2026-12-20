@@ -28,7 +28,7 @@ const LEAD_DEFAULT_INCLUDE = {
 } satisfies Prisma.LeadInclude;
 
 /**
- * Acesso ao banco do módulo leads. Interno: outros módulos usam o LeadsService.
+ * Acesso ao banco do m�dulo leads. Interno: outros m�dulos usam o LeadsService.
  */
 @Injectable()
 export class LeadsRepository {
@@ -46,12 +46,10 @@ export class LeadsRepository {
 
   async createWithInitialHistory(data: CreateLeadRecordInput): Promise<Lead> {
     return this.prisma.$transaction(async (tx) => {
-      const clientId = data.resolveClientId
-        ? await data.resolveClientId(tx)
-        : data.clientId;
+      const clientId = data.resolveClientId ? await data.resolveClientId(tx) : data.clientId;
 
       if (!clientId) {
-        throw new Error('clientId ou resolveClientId é obrigatório para criar o lead.');
+        throw new Error('clientId ou resolveClientId � obrigat�rio para criar o lead.');
       }
 
       const lead = await tx.lead.create({
@@ -120,6 +118,22 @@ export class LeadsRepository {
         data: { ...data, clientId },
         include: LEAD_DEFAULT_INCLUDE,
       });
+    });
+  }
+
+  findExternoDuplicado(params: {
+    contactName: string;
+    contactPhone?: string | null;
+    organization: string;
+    source: string;
+  }): Promise<Lead | null> {
+    return this.prisma.lead.findFirst({
+      where: {
+        source: params.source,
+        organization: params.organization,
+        contactName: params.contactName,
+        ...(params.contactPhone ? { contactPhone: params.contactPhone } : {}),
+      },
     });
   }
 }

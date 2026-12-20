@@ -234,3 +234,15 @@ model Contract {
   @@index([status]) // contratos fechados para a convers�o em projeto
   @@map("contracts")
 }
+
+model LeadExterno {
+  id        String   @id @default(uuid())
+  nome      String
+  email     String   @unique
+  telefone  String?
+  mensagem  String?
+  origem    String   @default("SITE_ASCII")
+  createdAt DateTime @default(now())
+
+  @@map("leads_externos")
+}
