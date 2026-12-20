@@ -1,8 +1,8 @@
-import { ArrayNotEmpty, IsArray, IsInt } from 'class-validator';
+import { ArrayNotEmpty, IsArray, IsString } from 'class-validator';
 
 export class ReorderFunnelStagesDto {
   @IsArray()
   @ArrayNotEmpty()
-  @IsInt({ each: true })
-  ids: number[];
+  @IsString({ each: true })
+  ids: string[];
 }

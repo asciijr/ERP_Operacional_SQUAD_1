@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../shared/database/prisma.service';
 import { CreateFunnelStageDto } from './dto/create-funnel-stage.dto';
 import { UpdateFunnelStageDto } from './dto/update-funnel-stage.dto';
@@ -12,88 +13,90 @@ import { UpdateFunnelStageDto } from './dto/update-funnel-stage.dto';
 export class FunnelStagesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  findAll(includeInactive = false) {
-    return this.prisma.funnelStage.findMany({
-      where: includeInactive ? undefined : { active: true },
-      orderBy: { order: 'asc' },
-    });
+  findAll() {
+    return this.prisma.funnelStage.findMany({ orderBy: { position: 'asc' } });
   }
 
-  async findOne(id: number) {
+  async findOne(id: string) {
     const stage = await this.prisma.funnelStage.findUnique({ where: { id } });
     if (!stage) throw new NotFoundException('Funnel stage not found');
     return stage;
   }
 
   async create(dto: CreateFunnelStageDto) {
-    await this.ensureUniqueName(dto.name);
+    const sameKey = await this.prisma.funnelStage.findFirst({
+      where: { key: dto.key },
+    });
+    if (sameKey) {
+      throw new ConflictException('A stage with this key already exists');
+    }
 
     const { _max } = await this.prisma.funnelStage.aggregate({
-      _max: { order: true },
+      _max: { position: true },
     });
 
     return this.prisma.funnelStage.create({
-      data: { ...dto, order: (_max.order ?? 0) + 1 },
+      data: {
+        name: dto.name,
+        key: dto.key,
+        position: (_max.position ?? 0) + 1,
+      },
     });
   }
 
-  async update(id: number, dto: UpdateFunnelStageDto) {
+  async update(id: string, dto: UpdateFunnelStageDto) {
     await this.findOne(id);
-    if (dto.name) await this.ensureUniqueName(dto.name, id);
-
-    return this.prisma.funnelStage.update({ where: { id }, data: dto });
-  }
-
-  async deactivate(id: number) {
-    await this.findOne(id);
-    await this.prisma.funnelStage.update({
+    return this.prisma.funnelStage.update({
       where: { id },
-      data: { active: false },
+      data: { name: dto.name },
     });
   }
 
-  async reorder(ids: number[]) {
-    const activeStages = await this.prisma.funnelStage.findMany({
-      where: { active: true },
+  async remove(id: string) {
+    await this.findOne(id);
+    try {
+      await this.prisma.funnelStage.delete({ where: { id } });
+    } catch (error) {
+      // P2003: ainda existem registros (ex.: leads) apontando para esta etapa
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+        throw new ConflictException('This stage is in use and cannot be deleted');
+      }
+      throw error;
+    }
+  }
+
+  async reorder(ids: string[]) {
+    const stages = await this.prisma.funnelStage.findMany({
       select: { id: true },
     });
 
-    const activeIds = activeStages.map((s) => s.id).sort((a, b) => a - b);
-    const receivedIds = [...ids].sort((a, b) => a - b);
-
+    const existing = stages.map((s) => s.id).sort();
+    const received = [...ids].sort();
     const isValid =
-      activeIds.length === receivedIds.length &&
-      activeIds.every((value, index) => value === receivedIds[index]);
+      existing.length === received.length &&
+      existing.every((value, index) => value === received[index]);
 
     if (!isValid) {
-      throw new BadRequestException(
-        'The list must contain exactly all active stages, with no duplicates',
-      );
+      throw new BadRequestException('The list must contain exactly all stages, with no duplicates');
     }
 
-    await this.prisma.$transaction(
-      ids.map((id, index) =>
+    // Duas fases (primeiro valores negativos) para n�o colidir caso
+    // "position" tenha constraint de unicidade.
+    await this.prisma.$transaction([
+      ...ids.map((id, index) =>
         this.prisma.funnelStage.update({
           where: { id },
-          data: { order: index + 1 },
+          data: { position: -(index + 1) },
         }),
       ),
-    );
+      ...ids.map((id, index) =>
+        this.prisma.funnelStage.update({
+          where: { id },
+          data: { position: index + 1 },
+        }),
+      ),
+    ]);
 
     return this.findAll();
-  }
-
-  private async ensureUniqueName(name: string, ignoreId?: number) {
-    const existing = await this.prisma.funnelStage.findFirst({
-      where: {
-        name: { equals: name, mode: 'insensitive' },
-        active: true,
-        ...(ignoreId ? { NOT: { id: ignoreId } } : {}),
-      },
-    });
-
-    if (existing) {
-      throw new ConflictException('An active stage with this name already exists');
-    }
   }
 }

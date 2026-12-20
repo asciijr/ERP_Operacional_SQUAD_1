@@ -1,9 +1,6 @@
-import { PartialType } from '@nestjs/mapped-types';
-import { IsBoolean, IsOptional } from 'class-validator';
+import { OmitType, PartialType } from '@nestjs/mapped-types';
 import { CreateFunnelStageDto } from './create-funnel-stage.dto';
 
-export class UpdateFunnelStageDto extends PartialType(CreateFunnelStageDto) {
-  @IsOptional()
-  @IsBoolean()
-  active?: boolean;
-}
+export class UpdateFunnelStageDto extends PartialType(
+  OmitType(CreateFunnelStageDto, ['key'] as const),
+) {}
