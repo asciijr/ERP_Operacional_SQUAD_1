@@ -87,3 +87,5 @@ Gestão de tarefas e horas: **Odoo** (fonte oficial). Padrões: **Guia de Engenh
 
 Guilherme de Souza Mota
 Kaike de Morais Carvalho
+
+Lethicia Ferreira de Almeida
