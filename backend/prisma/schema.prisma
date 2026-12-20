@@ -234,4 +234,3 @@ model Contract {
   @@index([status]) // contratos fechados para a convers�o em projeto
   @@map("contracts")
 }
-}
